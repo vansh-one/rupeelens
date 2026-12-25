@@ -26,7 +26,7 @@ All five products were exercised on separate **fictional** inputs with a private
 | Vision Document AI | One synthetic receipt page completed, 1/1 succeeded and 0 failures; expected merchant, ₹280 total, and printed milk ₹68/rice ₹145/peas ₹70/discount ₹3 matched. |
 | Saaras v4 | One live 14.484-second fictional English receipt recording; expected item (milk), 68 rupees and 280 rupees total returned in spoken words. A human verifies the transcription and converts number words to digits before extraction or manual entry. |
 | Mayura v1 | Hindi, 180 characters: numbers 70, 56, 14 preserved. Nine further 57-character checks (Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia) each returned target script and both expected numbers 56 and 70. These are translation checks, not full UI localization. |
-| Bulbul v4 Flash | One live 255-character English fictional comparison returned a valid 19.680-second, 629,804-byte mono 16 kHz PCM WAV; full decode and non-silence checked. The request script used 70, 56, and 14 rupees plus the historical-not-actual-savings disclaimer. Speech fidelity across languages was not evaluated. |
+| Bulbul v4 Flash | One live 255-character English fictional comparison returned a valid 19.680-second, 629,804-byte mono 16 kHz PCM WAV; full decode and non-silence checked. The request script used 70, 56, and 14 rupees plus the historical-not-actual-savings disclaimer. An offline Whisper base re-transcription matched all three price amounts and historical-only caution; speech fidelity across languages was not evaluated. |
 
 The local desktop and mobile-sized browser narration playback used mock audio; the actual single live adapter smoke is separate.
 
@@ -34,7 +34,7 @@ The interactive no-key demo remains a separate authored fixture so evaluators ca
 
 **Hosted demo:** [rupeelens-sarvam.vercel.app](https://rupeelens-sarvam.vercel.app)
 
-**76-second video walkthrough:** [Download the actual hosted app demo (1080p MP4)](https://github.com/vansh-one/rupeelens/releases/download/v0.1.0/RupeeLens-Sarvam-Demo.mp4).
+**98-second working video walkthrough:** [Download the updated five-product hosted app demo (1080p MP4)](https://github.com/vansh-one/rupeelens/releases/download/v0.2.0/RupeeLens-Sarvam-Five-Product-Demo.mp4). The Bulbul audio excerpt is from the separate actual fictional adapter smoke, not a concealed live browser call.
 
 ## Run locally (Node 22+)
 
