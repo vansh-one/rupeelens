@@ -1,0 +1,108 @@
+# RupeeLens
+**See where every rupee goes.**  
+Sarvam Year-End Hackathon 2026 · **Save Money** track · Vansh Kumar’s solo entry, implemented and verified with AI-agent assistance.
+
+RupeeLens turns Indian purchase receipts into an editable, reconciled spending ledger and source-backed repeat-purchase price comparisons. Rather than a generic chatbot or a claim to predict current prices, it shows what a household actually recorded, which comparable item cost less on an earlier receipt, and the exact calculation for the difference. A downloadable next-shop checklist makes the insight actionable. An optional Indian-language translation explains the comparisons without replacing the English evidence.
+
+## Try without credentials
+
+Open the app and select **Add receipt → Load fictional example**, inspect the mixed English/Hindi receipt, then check the verification box and save. The five seeded fictional receipts start at ₹1,670 with a ₹4,000 session budget. After the sixth fictional receipt is reviewed and saved, total spending is ₹1,950. Select **Try an existing receipt** to see the duplicate guard. Click **What changed? → See receipt evidence & calculation** to inspect both receipts and the arithmetic. Switch to **Personal workspace** for a separate empty local session. The demo is authored fictional data, not a cached or fabricated API response. The **Personal workspace → Local backup** control lets you export a private JSON backup, then restore it next time without browser or cloud storage; imports are structurally validated, reconciled, checked for duplicate records, previewed, and explicitly confirmed before replacing the session.
+
+The three optional live integrations require your own Sarvam API key (BYOK). A dedicated settings dialog holds your key in memory only; a consent checkbox and explicit button trigger each request.
+
+- **Sarvam Vision / Document AI** — read one photo of a non-sensitive printed receipt (JPEG/PNG, ≤1 MiB), review extracted text. A bounded asynchronous job polls the original job without resubmission. The normalized OCR transcript is shown alongside the raw extracted text, never executed as HTML.
+- **Sarvam Token Factory / Sarvam 105B Conversations** — read receipt text and propose structured JSON fields, line items, and exact source quotes. Every resulting field remains editable. Responses use JSON mode with a hard completion-token cap and are checked independently.
+- **Sarvam Translate / Mayura v1** — optionally explain deterministic historical price comparisons in Hindi, Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam or Odia. The translated prose is not the source of any amounts; original evidence stays visible.
+
+### Live integration evidence (25 December 2026)
+
+Each product was initially exercised on a separate **fictional** input with a private participant-owned key. Mayura was then checked once per remaining supported language. These are small smoke tests, not independent quality benchmarks or guarantees.
+
+| Product | Live outcome |
+|---|---|
+| Token Factory | 3 receipt line items; expected merchant, expected ₹280 total, expected item count; all validation checks passed; total math difference 0 paise; zero evidence warnings; 449 prompt + 282 completion = 731 total tokens. |
+| Vision Document AI | One synthetic receipt page completed, 1/1 succeeded and 0 failures; expected merchant, ₹280 total, and printed milk ₹68/rice ₹145/peas ₹70/discount ₹3 matched. |
+| Mayura v1 | Hindi, 180 characters: numbers 70, 56, 14 preserved. Nine further 57-character checks (Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia) each returned target script and both expected numbers 56 and 70. These are translation checks, not full UI localization. |
+
+The interactive no-key demo remains a separate authored fixture so evaluators can try the same end-to-end receipt review without spending credits or revealing a key. See [live evidence](docs/live-evidence.md) and [test plan](docs/test-plan.md).
+
+**Hosted demo:** [rupeelens-sarvam.vercel.app](https://rupeelens-sarvam.vercel.app)
+
+## Run locally (Node 22+)
+
+No runtime dependency installation is required. There are no external assets, analytics tags, DB credentials, or proprietary source files.
+
+```sh
+npm test
+npm run dev
+# Open http://127.0.0.1:8787
+```
+
+Optional live smoke tests, deliberately separate from offline test execution:
+
+```sh
+# Set SARVAM_API_KEY securely in your shell/environment, never in a committed file.
+node scripts/smoke-live.mjs
+node scripts/smoke-translate.mjs
+node scripts/smoke-ocr.mjs
+# Optional: nine additional short translation calls; each uses credits.
+node scripts/smoke-languages.mjs
+```
+
+Run each only if you intend to use credits. The initial scripts make one provider request, or one document job plus necessary bounded status checks. The language script makes nine short calls, stopping on authentication, quota or rate errors. The scripts do not print a key or private financial data. OCR uses `public/receipt-fixture.png`, visibly labeled fictional, generated by `scripts/create-fixture.py`. No key is needed for offline tests or public fixture mode.
+
+### Deployment
+
+A standard Vercel deployment uses `vercel.json`, static assets in `public/`, and the Node function `api/sarvam.js`. No developer Sarvam key should be configured on the public Vercel deployment: live use is BYOK. The local dev server exposes only the app assets plus the same API handler and binds to loopback. Deploy to a new project rather than modifying any existing web property.
+
+## Architecture
+
+```
+JPEG/PNG  ── explicit consent ──> Sarvam Vision ──> reviewed OCR transcript
+                                                            │
+Pasted non-sensitive receipt text ──────────────────────────┤
+                                                            ▼
+                                    Sarvam 105B Conversations JSON draft
+                                             or manual entry
+                                                            ▼
+                                  Human review + deterministic checks
+                                      • exact quote and amount check
+                                      • integer paise reconciliation
+                                      • potential duplicate check
+                                                            ▼
+                                 Browser-session reviewed ledger
+                                 │                             │
+                         deterministic metrics         optional Mayura
+                         and price comparison          prose translation
+                                 │                             │
+                         CSV / price-check list         evidence unchanged
+```
+
+### Evidence and calculation
+
+Only human-reviewed, reconciled receipts influence totals. The ledger stores integer paise; printed item subtotal + tax + other charges − discount must equal printed total exactly. Unmatched source evidence requires an explicit manual-verification note. Passing a quote and amount check is not proof a receipt is authentic or an extraction is correct.
+
+The price comparator uses exact user-reviewed product identity and unit, only earlier dated observations, excludes zero-price lines, and compares the latest line to a prorated earlier line. Quantity is represented to integer thousandths for rational calculation. The earlier amount × latest quantity ÷ earlier quantity is rounded to the nearest paisa. Difference is shown as a **historical price difference**, not an amount saved, future price, recommendation, offer, or guaranteed saving. Receipt-level charges and discounts are not allocated to individual line items; category bars reflect printed line amounts only. The budget covers the currently displayed session, not an inferred calendar month. Potential duplicate receipts with the same normalized transcript, or same merchant/reference/date/total, are blocked rather than silently double-counted.
+
+The CSV export repeats receipt-level total on every line item. Use it as a line item table; sum receipt totals only once per unique receipt. Text intended for spreadsheets is formula-injection escaped. A separate checklist gives historical reference prices with receipt dates and merchants, explicitly warning to verify current price and product.
+
+## Privacy & safety
+
+No shared developer API key, no database, no cookies or browser storage, no analytics, no accounts, no bank logins, no payment integration. Personal and fictional ledgers are separate and disappear on page reload; users can explicitly export CSV or, in Personal mode, a local JSON backup. JSON backup includes receipt source text and reviewed line items, but not credentials or stale review flags. It is a private file and must be kept securely. Restore validates all records and requires explicit human confirmation; it replaces the session, not silently merges. API credentials stay in JS memory and are sent in a same-origin request header to the app backend, then to Sarvam. The app does not log credentials or raw receipt content and does not expose an unrestricted URL proxy. Hosting/provider operational logs and Sarvam data retention are outside the app's control. **Do not send identifying or sensitive data**: redact names, addresses, phone numbers, financial/payment identifiers, health-related purchase details and anything confidential. Live use may incur your own charges; check your Sarvam dashboard, opt-out/privacy and retention settings (the provider documents default 45-day retention for Document AI). Do not use this prototype for accounting/tax filings, investment, payment, lending, fraud determinations, or consequential financial decisions.
+
+See the [security notes](docs/security.md), [Sarvam privacy policy](https://www.sarvam.ai/privacy-policy) and [Document AI data retention](https://docs.sarvam.ai/doc-ai/resources/data-retention).
+
+## Verified API references
+
+- [Sarvam Token Factory chat completions v2](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2)
+- [Sarvam 105B models](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b)
+- [Sarvam Document AI Parse](https://docs.sarvam.ai/api-reference/doc-ai/job/parse)
+- [Parse response format](https://docs.sarvam.ai/doc-ai/parse/response-format)
+- [Sarvam Translate API](https://docs.sarvam.ai/api-reference/text/translate-text)
+
+## Known limitations
+
+This is a polished hackathon prototype, not a bank, investment service, financial adviser, receipt authenticity verifier or production accounting system. Live extraction and OCR cover one fictional input each; translation checks cover one short input per configured language. Currency wording may vary between languages; use original INR figures as authoritative. Real photos may contain OCR mistakes, mixed-layout extraction may need correction, ambiguous product names/date/quantity require manual review, no real market prices are queried, and a lower earlier price might not be available today. Receipt-level adjustments aren't allocated across items. Duplicate checks are intentionally conservative, not fraud detection. Only single-photo OCR is supported to bound credits. No automatic persistent storage (manual local backup/restore only), auth accounts, live market offers, provider invoicing, or guarantee of availability. Personal entry may contain sensitive data: keep it offline/manual or use a redacted receipt.
+
+## Competition
+Official event: [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon). This project was created during the event. The Save Money submission is intended to be judged on a working, precise, inclusive receipt-to-action experience. Final submission is separate from progress updates; this repository does not claim a final submission or competition result.

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8f4">
+<meta name="description" content="RupeeLens helps Indian households turn receipt evidence into clear, verifiable spending decisions.">
+<title>RupeeLens — See where every rupee goes</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" type="image/svg+xml" href="/mark.svg">
+</head>
+<body>
+<a href="#workspace" class="skip-link">Skip to workspace</a>
+<div class="shell">
+ <aside class="sidebar">
+  <a href="#" class="brand" aria-label="RupeeLens home" data-action="overview"><img src="/mark.svg" alt="" width="34" height="34"><span>rupee<span class="brand-accent">lens.</span></span></a>
+  <p class="side-kicker">RECEIPT WORKSPACE</p>
+  <nav aria-label="Main navigation">
+   <button class="nav-link active" data-action="overview"><span class="icon">▥</span> Overview</button>
+   <button class="nav-link" data-action="receipts"><span class="icon">▤</span> Receipts <span class="nav-count" id="navCount">5</span></button>
+   <button class="nav-link" data-action="guide"><span class="icon">◎</span> How it works</button>
+  </nav>
+  <div class="side-lower">
+   <div class="side-note"><span class="dot"></span> <span id="sideMode">Fictional demo</span><p>Your receipts stay in this session unless you export them.</p></div>
+   <button class="nav-link key-nav" data-action="settings"><span class="icon">⚙</span> Live API settings</button>
+   <div class="side-footer"><small>Built for India</small><span>Sarvam Year-End Hackathon</span></div>
+  </div>
+ </aside>
+ <div class="workspace" id="workspace">
+  <header class="topbar"><div class="mobile-brand"><img src="/mark.svg" width="25" height="25" alt=""> rupeelens.</div><div class="top-context"><span class="eyebrow">YOUR MONEY, IN FOCUS</span><span class="top-divider"></span><span id="modeBadge" class="mode-badge"><span class="dot"></span> Fictional demo</span></div><div class="top-actions"><button class="quiet-button" data-action="switch-mode" id="switchButton">Personal workspace</button><button class="button primary small" data-action="add"><span aria-hidden="true">＋</span> Add receipt</button></div></header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="main-footer"><span>RupeeLens · Receipt-backed insights, not financial advice.</span><button class="text-button" data-action="guide">Privacy &amp; methodology ↗</button></footer>
+ </div>
+</div>
+<div id="notice" role="status" aria-live="polite" class="toast hidden"></div>
+<dialog id="receiptDialog" class="dialog"><div class="dialog-top"><div><p class="eyebrow">RECEIPT INBOX</p><h2 id="receiptTitle">Add a receipt</h2></div><button class="close" data-action="close-receipt" aria-label="Close receipt">×</button></div><div id="receiptBody"></div></dialog>
+<dialog id="settingsDialog" class="dialog small-dialog"><div class="dialog-top"><div><p class="eyebrow">OPTIONAL LIVE MODE</p><h2>Connect Sarvam</h2></div><button class="close" data-action="close-settings" aria-label="Close settings">×</button></div><div class="dialog-content"><p>Explore the entire demo for free without a key. For live document OCR, receipt extraction or translation, enter <strong>your own</strong> Sarvam API key.</p><label for="apiKey">API key (not saved)</label><input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="Paste your Sarvam key"><p class="helper">Your key is held only in memory for this page session and passed to the same-origin API route for each explicit request. Never stored in the ledger, browser storage or exported. Live requests may use your Sarvam credits.</p><div class="button-row"><button class="button secondary" data-action="forget-key">Forget key</button><button class="button primary" data-action="save-key">Use this key</button></div><p id="keyError" class="error-text" role="alert"></p></div></dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
