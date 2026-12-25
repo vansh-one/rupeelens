@@ -14,7 +14,7 @@ const server=http.createServer(async(req,res)=>{
   // Explicit file allowlist limits this tiny development server to app assets.
   if(!Object.keys(mime).includes(path.extname(p))||path.relative(root,p).startsWith(".."))throw Error();
   const data=await fs.readFile(p);
-  res.writeHead(200,{"Content-Type":mime[path.extname(p)],"X-Content-Type-Options":"nosniff","Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
+  res.writeHead(200,{"Content-Type":mime[path.extname(p)],"X-Content-Type-Options":"nosniff","Cache-Control":"no-store","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"});
   res.end(data);
  }catch{res.writeHead(404);res.end("Not found");}
 });

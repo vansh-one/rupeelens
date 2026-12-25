@@ -54,3 +54,11 @@ h1,h2,h3{line-height:1.13;margin:0;letter-spacing:-.045em}h1{font-size:clamp(32p
 .voice-tile .helper{overflow-wrap:anywhere}
 
 @media(min-width:731px) and (max-width:1150px){.test-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* A compact, native read-aloud dialog; no autoplay or external media resources. */
+.opportunity .listen-link{display:inline-flex;align-items:center;gap:6px;min-height:28px;color:#315e42}
+.narration-item{border:1px solid var(--line);border-radius:11px;background:#f4f8f2;padding:12px 14px}
+.narration-item strong{display:block;font-size:16px;margin:4px 0;overflow-wrap:anywhere}
+.narration-preview p{font-size:14px;line-height:1.55;margin:8px 0 0;overflow-wrap:anywhere}
+.narration-player{border:1px solid var(--line);border-radius:11px;padding:12px;background:#f4f8f2}
+.narration-player audio{width:100%;height:48px;display:block}
