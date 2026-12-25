@@ -30,6 +30,8 @@ The interactive no-key demo remains a separate authored fixture so evaluators ca
 
 **Hosted demo:** [rupeelens-sarvam.vercel.app](https://rupeelens-sarvam.vercel.app)
 
+**76-second video walkthrough:** [Download the actual hosted app demo (1080p MP4)](https://github.com/vansh-one/rupeelens/releases/download/v0.1.0/RupeeLens-Sarvam-Demo.mp4).
+
 ## Run locally (Node 22+)
 
 No runtime dependency installation is required. There are no external assets, analytics tags, DB credentials, or proprietary source files.
