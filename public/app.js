@@ -1,11 +1,12 @@
 import {money,paise,amountInput,CATEGORIES,UNITS,validate,stats,opportunities,duplicateOf,evidenceSave,csv,encodeBackup,decodeBackup,restoreBackup} from "./core.js";
 import {SAMPLE_LEDGER,SAMPLE_DRAFT,SAMPLE_DUPLICATE,SAMPLE_TEXT,blank} from "./fixtures.js";
+import {localWav} from "./audio.js";
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const languages={"en-IN":"English","hi-IN":"Hindi · हिन्दी","pa-IN":"Punjabi · ਪੰਜਾਬੀ","bn-IN":"Bengali · বাংলা","ta-IN":"Tamil · தமிழ்","te-IN":"Telugu · తెలుగు","mr-IN":"Marathi · मराठी","gu-IN":"Gujarati · ગુજરાતી","kn-IN":"Kannada · ಕನ್ನಡ","ml-IN":"Malayalam · മലയാളം","od-IN":"Odia · ଓଡ଼ିଆ"};
 const opts=(items,selected)=>items.map(x=>`<option value="${esc(x)}"${x===selected?" selected":""}>${esc(x)}</option>`).join("");
 const langOpts=(includeEnglish=false)=>Object.entries(languages).filter(([k])=>includeEnglish||k!=="en-IN").map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
-let key="",operation=0,toastTimer;
+let key="",operation=0,toastTimer,voiceCapture=null,voiceFile=null,voiceEpoch=0;
 const state={mode:"demo",tab:"overview",ledgers:{demo:structuredClone(SAMPLE_LEDGER),personal:[]},budgets:{demo:400000,personal:500000},draft:null,openDetail:null,translation:"",pendingBackup:null};
 const ledger=()=>state.ledgers[state.mode];
 const budget=()=>state.budgets[state.mode];
@@ -45,13 +46,13 @@ function overview(){
 }
 function receipts(){return `<section class="hero"><div><p class="eyebrow">EVIDENCE LIBRARY</p><h1>Receipts</h1><p class="subtitle">Your reviewed sources, ready to revisit.</p></div><div class="button-row"><button class="button secondary" data-action="export">↓ Export CSV</button>${demo()?"":`<button class="button secondary" data-action="backup">Backup / restore</button>`}<button class="button primary" data-action="add">＋ Add receipt</button></div></section>${banner()}<section class="card"><div class="section-head"><div><h2>${ledger().length} reviewed receipts</h2><p>${esc(range(ledger()))}</p></div><span class="pill">Session only</span></div>${table(ledger())}</section>`;}
 function guide(){return `<section class="hero"><div><p class="eyebrow">PRODUCT METHODOLOGY</p><h1>Built on evidence.</h1><p class="subtitle">AI reads the receipt. You review. Arithmetic does the rest.</p></div></section><div class="guide-grid">
- <section class="card guide-card"><span class="number">1</span><h2>Read in your language</h2><p>With your own key, Sarvam Vision can read a one-page JPEG or PNG receipt. Review the returned text. Sarvam Token Factory can then suggest structured purchase rows and original receipt quotes from text, including mixed Indian scripts.</p><p><a href="https://docs.sarvam.ai/doc-ai/parse/overview" target="_blank" rel="noreferrer">Sarvam Vision docs ↗</a> · <a href="https://docs.sarvam.ai/api/token-factory/chat-completions" target="_blank" rel="noreferrer">Token Factory docs ↗</a></p></section>
+ <section class="card guide-card"><span class="number">1</span><h2>Read in your language</h2><p>With your own key, Sarvam Vision can read a one-page JPEG or PNG receipt. Sarvam Saaras can transcribe a short reading of the printed receipt when typing or scanning is difficult. Review the returned text. Sarvam Token Factory can then suggest structured purchase rows and original receipt quotes from text, including mixed Indian scripts.</p><p><a href="https://docs.sarvam.ai/doc-ai/parse/overview" target="_blank" rel="noreferrer">Sarvam Vision docs ↗</a> · <a href="https://docs.sarvam.ai/api/token-factory/chat-completions" target="_blank" rel="noreferrer">Token Factory docs ↗</a> · <a href="https://docs.sarvam.ai/api-reference/speech-to-text/transcribe" target="_blank" rel="noreferrer">Saaras docs ↗</a></p></section>
  <section class="card guide-card"><span class="number">2</span><h2>Review before saving</h2><p>Verify merchant, date, quantities, unit, exact product identities, line amounts, tax, discount and total against original text. All monetary math uses integer paise. Invalid totals block saving; missing evidence requires an explicit manual explanation. Duplicate receipt reference and identical source checks prevent obvious double-counting.</p><p>Matching amounts and quotes are checks, not proof of accuracy. Manually confirmed data can still be wrong.</p></section>
  <section class="card guide-card"><span class="number">3</span><h2>Compare like with like</h2><p>Find the latest reviewed line for an exact product identity and unit. Compare its listed price per unit with the lowest earlier reviewed price. Show the difference on the latest quantity, both source receipts, and the formula. Receipt-wide discounts/tax are not allocated. No live price prediction or guaranteed savings. Download a price-check list for your next shop; it identifies which historical receipts to compare, not where prices are cheapest today.</p><p>Use a budget for the displayed session only. Export rows to CSV (receipt totals repeat on each line; do not sum that column across rows).</p></section>
  <section class="card guide-card"><span class="number">4</span><h2>Understand and control</h2><p>Optional Sarvam Mayura translation explains price comparisons in select Indian languages. The English evidence remains the arithmetic source of truth. Translated text is informational and may be imperfect.</p><p><a href="https://docs.sarvam.ai/api-reference/text/translate-text" target="_blank" rel="noreferrer">Translation docs ↗</a></p></section>
  <section class="card guide-card"><span class="number">5</span><h2>Private by default</h2><p>Personal and fictional ledgers are separate and are not stored in a database or browser storage. They vanish when you refresh or leave. Export CSV for line items or explicitly download a personal JSON backup (including source text) and restore it on a later visit; neither uses the cloud. Keep that file private. No analytics, ad tracking, bank login or payment integration.</p><p>Live requests send your own key and the selected data through our same-origin endpoint to Sarvam. Remove names, addresses, phone numbers, account/card numbers, payment IDs and other sensitive details; use only non-sensitive item/price information. Sarvam documents <a href="https://docs.sarvam.ai/doc-ai/resources/data-retention" target="_blank" rel="noreferrer">default OCR retention of 45 days ↗</a> and <a href="https://www.sarvam.ai/privacy-policy" target="_blank" rel="noreferrer">privacy/training preferences ↗</a>. Check your provider settings before live use. Public app has no shared key.</p></section>
- <section class="card guide-card"><span class="number">6</span><h2>Demo and live are separate</h2><p>The demo uses authored fictional receipts, not provider results or market prices. Manual entry requires no API. Live extraction, OCR and optional translation are explicit opt-in and return provider-generated results for checking. This is a hackathon prototype, not an accounting service, investment advice or receipt authenticity verifier.</p></section></div>
- <section class="card table-card"><div class="section-head"><div><p class="small-label">INTEGRATION VALIDATION · 25 DEC 2026</p><h2>Three real Sarvam product smoke tests</h2><p>Fictional inputs only, no actual shopping data or private payment records.</p></div><span class="pill live">Live verified</span></div><div class="test-grid"><article><h3>Token Factory</h3><strong>3 items</strong><p>Expected item count and exact ₹280 total; zero evidence warnings. 731 total tokens.</p></article><article><h3>Vision Document AI</h3><strong>1 / 1</strong><p>Fictional page processed, zero failed pages. Merchant and five printed amounts matched.</p></article><article><h3>Mayura Translate</h3><strong>10 / 10</strong><p>Configured translation languages individually checked for target script and printed numbers; Hindi and nine additional languages.</p></article></div><p class="chart-note">Narrow smoke checks are not benchmarks, full interface localization, or guarantees of translation fidelity. Currency wording may vary; INR source amounts are authoritative. Public workflow uses separate fictional fixtures.</p></section>
+ <section class="card guide-card"><span class="number">6</span><h2>Demo and live are separate</h2><p>The demo uses authored fictional receipts, not provider results or market prices. Manual entry requires no API. Live extraction, OCR, speech transcription and optional translation are explicit opt-in and return provider-generated results for checking. This is a hackathon prototype, not an accounting service, investment advice or receipt authenticity verifier.</p></section></div>
+ <section class="card table-card"><div class="section-head"><div><p class="small-label">INTEGRATION VALIDATION · 25 DEC 2026</p><h2>Four real Sarvam product smoke tests</h2><p>Fictional inputs only, no actual shopping data or private payment records.</p></div><span class="pill live">Live verified</span></div><div class="test-grid"><article><h3>Token Factory</h3><strong>3 items</strong><p>Expected item count and exact ₹280 total; zero evidence warnings. 731 total tokens.</p></article><article><h3>Vision Document AI</h3><strong>1 / 1</strong><p>Fictional page processed, zero failed pages. Merchant and five printed amounts matched.</p></article><article><h3>Mayura Translate</h3><strong>10 / 10</strong><p>Configured translation languages individually checked for target script and printed numbers; Hindi and nine additional languages.</p></article><article><h3>Saaras v4</h3><strong>14.5 sec</strong><p>Fictional spoken receipt returned English transcript with milk, 68 rupees and total 280 rupees. Review spoken amounts against the receipt.</p></article></div><p class="chart-note">Narrow smoke checks are not benchmarks, full interface localization, or guarantees of translation fidelity. Currency wording may vary; INR source amounts are authoritative. Public workflow uses separate fictional fixtures.</p></section>
  <section class="callout"><div><h2>Try a receipt, without a key.</h2><p>See the complete review and evidence workflow on a fictional mixed-language example.</p></div><button class="button lime" data-action="add">＋ Open receipt inbox</button></section>`;}
 function render(){
  $("#navCount").textContent=String(ledger().length);$("#sideMode").textContent=demo()?"Fictional demo":"Personal session";$("#modeBadge").innerHTML=`<span class="dot"></span> ${demo()?"Fictional demo":"Personal workspace"}`;$("#switchButton").textContent=demo()?"Personal workspace":"Fictional demo";
@@ -62,14 +63,17 @@ function changeTab(tab){state.tab=tab;render();$("#main").focus();window.scrollT
 function showSettings(){
  $("#apiKey").value=key;$("#keyError").textContent="";if(!$("#settingsDialog").open)$("#settingsDialog").showModal();$("#apiKey").focus();
 }
-function sourceEntry({source="",ocr=false,rawSource=""}={}){
- state.draft=null; state.ocrSource=ocr;state.ocrRaw=rawSource; $("#receiptTitle").textContent="Add a receipt";
- $("#receiptBody").innerHTML=`<div class="dialog-content"><p>Paste receipt text, load a fictional example, or read a receipt photo using Sarvam Vision. Nothing affects spending until you verify and save it.</p>
+function sourceEntry({source="",ocr=false,rawSource="",voiceRaw=""}={}){
+ stopVoice(true);voiceEpoch++;voiceFile=null;
+ state.draft=null; state.ocrSource=ocr;state.ocrRaw=rawSource;state.voiceRaw=voiceRaw; $("#receiptTitle").textContent="Add a receipt";
+ $("#receiptBody").innerHTML=`<div class="dialog-content"><p>Paste receipt text, scan a photo, or read the receipt aloud in your language. Nothing affects spending until you verify and save it.</p>
  ${demo()?`<div class="action-tile"><h3>Try a fictional receipt</h3><p class="helper">Uses authored example fields, not an API response. Includes a discount and bilingual item labels.</p><div class="button-row"><button class="button secondary small" data-action="sample">Load fictional example</button><button class="button secondary small" data-action="duplicate-example">Try an existing receipt</button><a class="button secondary small" href="/receipt-fixture.png" download="fictional-receipt.png">↓ Fictional photo</a></div></div>`:""}
  <label for="receiptSource">Receipt text / रसीद</label><textarea id="receiptSource" class="source-text" maxlength="10000" placeholder="Paste printed receipt text here. Redact any personal or payment details first.">${esc(source)}</textarea>
+ ${voiceRaw?`<p class="status-text">✓ Sarvam Saaras returned speech text. Correct every number and item against the printed receipt. Convert verified spoken number words into digits in the editable text, or enter fields manually; the raw speech transcript is retained.</p><details class="review-source"><summary>Machine speech transcript</summary><pre>${esc(voiceRaw)}</pre></details>`:""}
  ${ocr?`<p class="status-text">✓ Sarvam Vision returned text. Review this normalized text against your original photo before extracting or entering fields.</p><details class="review-source"><summary>Raw OCR transcript (plain text)</summary><pre>${esc(rawSource)}</pre></details>`:""}
  <div class="action-tile"><h3>Read a photo with Sarvam Vision</h3><p class="helper">One JPEG or PNG photo, up to 1 MiB, one receipt only. Requires your own key and uses credits. The image is sent only after you click Read photo.</p><label for="receiptPhoto">Choose receipt image</label><input id="receiptPhoto" type="file" accept="image/jpeg,image/png"><label for="ocrLanguage">Receipt language</label><select id="ocrLanguage">${langOpts(true)}</select><button class="button secondary small" data-action="ocr">Read photo with Sarvam</button></div>
- <label class="check-label"><input id="liveConsent" type="checkbox"> I confirm this selected text/image contains no sensitive or identifying information, I may send it to Sarvam under its data policies, and live calls may use my own credits.</label>
+ <div class="action-tile voice-tile"><div class="voice-head"><div><h3>Read aloud with Sarvam Saaras</h3><p class="helper">Useful when typing or scanning is hard. Speak the shop, date, line items and printed amounts. Up to 30 seconds; don't say payment or personal details.</p></div><span class="pill">VOICE</span></div><label for="voiceLanguage">Spoken language</label><select id="voiceLanguage"><option value="unknown">Detect language</option>${langOpts(true)}</select><div class="button-row"><button class="button secondary small" data-action="record-voice">● Record locally</button><button class="button secondary small hidden" data-action="stop-voice">■ Stop</button></div><label for="receiptAudio">Or choose audio (max 5 MiB)</label><input id="receiptAudio" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg"><p id="voiceStatus" class="helper" role="status">Recording stays on this device until you explicitly transcribe it. Your clip is not saved in backups.</p><button class="button secondary small" data-action="transcribe">Transcribe with Sarvam</button></div>
+ <label class="check-label"><input id="liveConsent" type="checkbox"> I confirm this selected text, image or speech clip contains no sensitive or identifying information, I may send it to Sarvam under its data policies, and live calls may use my own credits.</label>
  <p id="sourceStatus" class="status-text" role="status"></p><p id="sourceError" class="error-text" role="alert"></p>
  <div class="button-row"><button class="button secondary" data-action="manual">Enter fields manually</button><button class="button primary" data-action="extract">Extract with Sarvam</button><button class="text-button" data-action="settings">${key?"Change key":"Set my key"}</button></div></div>`;
 }
@@ -80,15 +84,17 @@ function openReceipt(r){
  <div class="review-source"><strong>Original receipt text</strong><pre>${esc(r.source)}</pre></div>${r.ocrRaw?`<details class="review-source"><summary>Raw Sarvam Vision transcript</summary><pre>${esc(r.ocrRaw)}</pre></details><p class="helper">Evidence quotes refer to the normalized OCR transcript, not direct image coordinates.</p>`:""}
  ${r.items.map(it=>`<div class="item-edit"><header><strong>${esc(it.label)}</strong><strong>${esc(money(it.amount))}</strong></header><p class="helper">${esc(it.category)} · ${esc(it.quantity)} ${esc(it.unit)} · ID: ${esc(it.identity)}</p><p class="helper">Copied evidence: <q>${esc(it.evidence||"Manual verification")}</q></p></div>`).join("")}
  <p>Tax ${esc(money(r.tax))} · Discount ${esc(money(r.discount))} · Other fees ${esc(money(r.fees))}</p><div class="reconciliation"><strong>✓ Reconciled in integer paise</strong>Line amounts plus tax and fees, minus discount, match the printed total.</div>
- ${r.reviewNote?`<p><strong>Reviewer note:</strong> ${esc(r.reviewNote)}</p>`:""}${r.provider?`<p class="helper">Extraction: ${esc(r.provider)} · ${esc(r.model??"")} — user confirmed after extraction.</p>`:""}
+ ${r.voiceRaw?`<details class="review-source"><summary>Raw Sarvam Saaras transcript</summary><pre>${esc(r.voiceRaw)}</pre></details><p class="helper">Speech transcription is not direct receipt evidence; user checked the actual receipt.</p>`:""}${r.reviewNote?`<p><strong>Reviewer note:</strong> ${esc(r.reviewNote)}</p>`:""}${r.provider?`<p class="helper">Extraction: ${esc(r.provider)} · ${esc(r.model??"")} — user confirmed after extraction.</p>`:""}
  <div class="button-row"><button class="button secondary" data-action="close-receipt">Close</button><button class="text-button danger-action" data-action="delete" data-id="${esc(r.id)}">Remove from session</button></div></div>`;
  if(!$("#receiptDialog").open)$("#receiptDialog").showModal();
 }
 const input=(label,field,value,type="text",extra="")=>`<label for="${field}">${label}</label><input id="${field}" name="${field}" type="${type}" value="${esc(value)}" ${extra}>`;
 function review(draft){
+ stopVoice(true);voiceEpoch++;voiceFile=null;
  state.draft=structuredClone(draft);state.draft.items=state.draft.items??[];$("#receiptTitle").textContent="Review & reconcile";
  $("#receiptBody").innerHTML=`<form id="reviewForm" class="dialog-content" novalidate><div class="banner"><span class="pill">${esc(draft.sourceMode)}</span><span>Check every field with the original receipt. No automatic saving.</span></div>
  <details class="review-source" open><summary>Original receipt text</summary><pre>${esc(draft.source)}</pre></details>${draft.ocrRaw?`<details class="review-source"><summary>Raw Sarvam Vision transcript (not rendered as HTML)</summary><pre>${esc(draft.ocrRaw)}</pre></details><p class="helper">Evidence quotes refer to the normalized OCR text above. Check the original receipt photo separately.</p>`:""}
+ ${draft.voiceRaw?`<details class="review-source"><summary>Raw Sarvam Saaras transcript</summary><pre>${esc(draft.voiceRaw)}</pre></details><p class="helper">Check every spoken transcription against the actual receipt; amounts may be misheard or written as words. Correct the receipt text to numeric amounts before extraction, or enter fields manually and explain any evidence warnings.</p>`:""}
  <div class="fields"><div>${input("Merchant","merchant",draft.merchant,"text",'maxlength="100"')}</div><div>${input("Date","date",draft.date,"date")}</div><div>${input("Receipt reference","reference",draft.reference,"text",'maxlength="100"')}</div></div>
  <h3>Line items</h3><p class="helper">Identity must mean the same exact product/size/variant across receipts. Amount is total for the line (not per unit).</p><div id="items">${draft.items.map((it,i)=>`<section class="item-edit" data-index="${i}"><header><strong>Item ${i+1}</strong><button class="remove" type="button" data-action="remove-item" data-index="${i}">Remove</button></header><div class="field-2"><div>${input("Printed name","label"+i,it.label,"text",'maxlength="120"')}</div><div>${input("Exact comparable identity","identity"+i,it.identity,"text",'maxlength="120"')}</div></div><div class="item-grid"><div>${input("Quantity","quantity"+i,it.quantity,"number",'step="0.001" min="0.001" max="1000"')}</div><div><label for="unit${i}">Unit</label><select id="unit${i}" name="unit${i}">${opts(UNITS,it.unit)}</select></div><div><label for="category${i}">Category</label><select id="category${i}" name="category${i}">${opts(CATEGORIES,it.category)}</select></div><div>${input("Line ₹","amount"+i,amountInput(it.amount),"text",'inputmode="decimal"')}</div></div><div>${input("Exact quote with amount","evidence"+i,it.evidence,"text",'maxlength="500"')}</div></section>`).join("")}</div><button type="button" class="button secondary small" data-action="add-item">＋ Add item</button>
  <h3>Printed amounts</h3><div class="adjustments">${["total","tax","discount","fees"].map(f=>`<div>${input(f==="total"?"Total ₹":f==="fees"?"Other fees ₹":f[0].toUpperCase()+f.slice(1)+" ₹",f,amountInput(draft[f]),"text",'inputmode="decimal"')}</div>`).join("")}</div><div class="field-2">${["total","tax","discount","fees"].map(f=>`<div>${input((f==="fees"?"Fees":f[0].toUpperCase()+f.slice(1))+" evidence",f+"Evidence",draft[f+"Evidence"],"text",'maxlength="500"')}</div>`).join("")}</div>
@@ -115,17 +121,62 @@ async function api(body){
  if(!r.ok)throw Error(x.error||"API request failed.");return x;
 }
 function sourceStatus(s,error=false){const e=error?$("#sourceError"):$("#sourceStatus");if(e)e.textContent=s;}
-function setBusy(b){for(const a of $("#receiptBody").querySelectorAll('button[data-action="ocr"],button[data-action="extract"],button[data-action="manual"],button[data-action="sample"],button[data-action="duplicate-example"]'))a.disabled=b;}
+function setBusy(b){for(const a of $("#receiptBody").querySelectorAll('button[data-action="ocr"],button[data-action="extract"],button[data-action="manual"],button[data-action="sample"],button[data-action="duplicate-example"],button[data-action="record-voice"],button[data-action="transcribe"],#receiptAudio,#voiceLanguage,#receiptSource,#receiptPhoto,#ocrLanguage,#liveConsent'))a.disabled=b;}
 function requireConsent(){if(!$("#liveConsent")?.checked)throw Error("Please confirm the consent checkbox for this live request.");if(!key){showSettings();throw Error("Set your key, then explicitly retry the live request.");}}
 async function extract(){
  const op=++operation;
- try{requireConsent();const source=$("#receiptSource").value.trim();if(!source)throw Error("Paste or read the receipt text first.");setBusy(true);sourceStatus("",true);sourceStatus("");sourceStatus("Sarvam is structuring the receipt. Please wait…");const r=await api({action:"extract",source,consent:true});if(op!==operation)return;review({...r.draft,provider:r.provider,model:r.model,ocrRaw:state.ocrRaw||undefined,sourceMode:(state.ocrSource?"Sarvam Vision + text extraction":r.draft.sourceMode)+(demo()?" · demo workspace":"")});toast("Live Sarvam draft received. Please verify the evidence.");}
+ try{requireConsent();stopVoice(true);const source=$("#receiptSource").value.trim();if(!source)throw Error("Paste or read the receipt text first.");setBusy(true);sourceStatus("",true);sourceStatus("");sourceStatus("Sarvam is structuring the receipt. Please wait…");const r=await api({action:"extract",source,consent:true});if(op!==operation)return;review({...r.draft,provider:r.provider,model:r.model,ocrRaw:state.ocrRaw||undefined,voiceRaw:state.voiceRaw||undefined,sourceMode:(state.ocrSource?"Sarvam Vision + text extraction":state.voiceRaw?"Sarvam Saaras + text extraction":r.draft.sourceMode)+(demo()?" · demo workspace":"")});toast("Live Sarvam draft received. Please verify the evidence.");}
  catch(e){if(op===operation)sourceStatus(e.message,true);}finally{if(op===operation)setBusy(false);}
+}
+function voiceStatus(message){const el=$("#voiceStatus");if(el)el.textContent=message;}
+function voiceButtons(on){const start=$('[data-action="record-voice"]'),stop=$('[data-action="stop-voice"]');if(start)start.disabled=on;if(stop)stop.classList.toggle("hidden",!on);}
+function stopVoice(discard=false){
+ const cap=voiceCapture;if(!cap)return;
+ cap.discard=discard;clearTimeout(cap.timer);
+ if(cap.recorder?.state==="recording")cap.recorder.stop();
+ cap.stream?.getTracks().forEach(t=>t.stop());voiceCapture=null;voiceButtons(false);
+}
+async function recordVoice(){
+ if(voiceCapture)return;
+ const cap={discard:false,chunks:[],epoch:++voiceEpoch};voiceCapture=cap;voiceButtons(true);
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error("Recording is unavailable here. Choose an audio file instead.");
+  voiceStatus("Allow microphone access to record a short receipt reading.");
+  cap.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true},video:false});
+  if(voiceCapture!==cap||cap.discard){cap.stream.getTracks().forEach(t=>t.stop());return;}
+  voiceFile=null;$("#receiptAudio").value="";
+  cap.recorder=new MediaRecorder(cap.stream);
+  cap.recorder.ondataavailable=e=>{if(e.data.size)cap.chunks.push(e.data);};
+  cap.recorder.onerror=()=>{stopVoice(true);voiceStatus("Recording failed. Choose an audio file instead.");};
+  cap.recorder.onstop=()=>{
+   if(cap.discard||cap.epoch!==voiceEpoch||!$("#receiptAudio")||!$("#receiptDialog").open||voiceCapture)return;
+   voiceFile=new Blob(cap.chunks,{type:cap.recorder.mimeType||"audio/webm"});
+   voiceStatus("Recording ready. Confirm consent, then transcribe. Nothing sent yet.");
+  };
+  cap.recorder.start();voiceStatus("Recording… Read the receipt, then Stop. Auto-stops after 25 seconds.");
+  cap.timer=setTimeout(()=>{if(voiceCapture===cap)stopVoice();},25000);
+ }catch(e){if(voiceCapture===cap){stopVoice(true);voiceStatus("Couldn't access the mic. Choose an audio file instead.");}}
+}
+async function transcribe(){
+ const op=++operation;
+ try{
+  requireConsent();
+  if(voiceCapture)throw Error("Stop your recording first.");
+  const file=voiceFile??$("#receiptAudio").files[0];if(!file)throw Error("Record or select a short clip first.");
+  if($("#receiptSource").value.trim()&&!window.confirm("Replace the receipt text with the speech transcript?"))return;
+  const language=$("#voiceLanguage").value;setBusy(true);sourceStatus("",true);voiceStatus("Preparing clip on your device…");
+  const wav=await localWav(file);if(op!==operation)return;
+  voiceStatus("Transcribing your short clip…");
+  const result=await api({action:"transcribe",audio:wav.audio,language,consent:true});if(op!==operation)return;
+  sourceEntry({source:result.source,voiceRaw:result.source});$("#receiptSource").focus();
+  toast("Speech transcript received. Verify the numbers and words before extracting fields.");
+ }catch(e){if(op===operation){voiceStatus("No receipt saved. You can retry or enter text manually.");sourceStatus(e.message,true);}}
+ finally{if(op===operation)setBusy(false);}
 }
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 async function ocr(){
  const op=++operation;
- try{requireConsent();const file=$("#receiptPhoto").files[0],lang=$("#ocrLanguage").value;if(!file||!["image/jpeg","image/png"].includes(file.type)||file.size>1048576)throw Error("Select one JPEG or PNG photo, no larger than 1 MiB.");setBusy(true);sourceStatus("",true);sourceStatus("");sourceStatus("Submitting one receipt photo to Sarvam Vision…");const image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});
+ try{requireConsent();stopVoice(true);const file=$("#receiptPhoto").files[0],lang=$("#ocrLanguage").value;if(!file||!["image/jpeg","image/png"].includes(file.type)||file.size>1048576)throw Error("Select one JPEG or PNG photo, no larger than 1 MiB.");setBusy(true);sourceStatus("",true);sourceStatus("");sourceStatus("Submitting one receipt photo to Sarvam Vision…");const image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});
  const job=await api({action:"ocr-start",mime:file.type,image,language:lang,consent:true});
  for(let i=0;i<12;i++){
   if(op!==operation)return;sourceStatus(`Reading document · check ${i+1} of 12. It may take a moment.`);await delay(3500);if(op!==operation)return;
@@ -177,10 +228,13 @@ document.addEventListener("click",async e=>{
  case "close-receipt":$("#receiptDialog").close();break;
  case "sample":review(structuredClone(SAMPLE_DRAFT));break;
  case "duplicate-example":review(structuredClone(SAMPLE_DUPLICATE));break;
- case "manual":{const source=$("#receiptSource").value.trim();if(!source){sourceStatus("Paste or read the receipt text first.",true);break;}review({...blank(source,(state.ocrSource?"Sarvam Vision + manual review":"Manual text")+(demo()?" · demo workspace":"")),ocrRaw:state.ocrRaw||undefined});break;}
+ case "manual":{const source=$("#receiptSource").value.trim();if(!source){sourceStatus("Paste or read the receipt text first.",true);break;}review({...blank(source,(state.ocrSource?"Sarvam Vision + manual review":state.voiceRaw?"Sarvam Saaras + manual review":"Manual text")+(demo()?" · demo workspace":"")),ocrRaw:state.ocrRaw||undefined,voiceRaw:state.voiceRaw||undefined});break;}
  case "extract":await extract();break;
+ case "record-voice":await recordVoice();break;
+ case "stop-voice":stopVoice();break;
+ case "transcribe":await transcribe();break;
  case "ocr":await ocr();break;
- case "back-source":sourceEntry({source:state.draft.source,ocr:Boolean(state.draft.ocrRaw),rawSource:state.draft.ocrRaw??""});break;
+ case "back-source":sourceEntry({source:state.draft.source,ocr:Boolean(state.draft.ocrRaw),rawSource:state.draft.ocrRaw??"",voiceRaw:state.draft.voiceRaw??""});break;
  case "add-item":{const d=formDraft();if(d.items.length>=40){toast("Maximum 40 line items.");break;}d.items.push({label:"",identity:"",quantity:1,unit:"item",category:"Other",amount:null,evidence:""});review(d);break;}
  case "remove-item":{const d=formDraft();if(d.items.length===1){toast("At least one line item is needed.");break;}d.items.splice(Number(btn.dataset.index),1);review(d);break;}
  case "budget-save":{const p=paise($("#budget").value);if(p===null){toast("Enter a valid nonnegative budget amount.");break;}state.budgets[state.mode]=p;render();toast("Session budget updated.");break;}
@@ -195,12 +249,12 @@ document.addEventListener("click",async e=>{
  }
 });
 document.addEventListener("input",e=>{if(e.target.closest("#reviewForm")&&e.target.name){$("#reviewError").textContent="";updateReconciliation();}});
-document.addEventListener("change",e=>{if(e.target.id==="backupFile"){void previewBackup(e.target.files[0]);return;}if(e.target.closest("#reviewForm")&&e.target.name)updateReconciliation();});
+document.addEventListener("change",e=>{if(e.target.id==="receiptAudio"){stopVoice(true);voiceEpoch++;voiceFile=e.target.files[0]??null;voiceStatus(voiceFile?"Selected "+voiceFile.name+". Transcribe only after consent.":"No audio selected.");return;}if(e.target.id==="backupFile"){void previewBackup(e.target.files[0]);return;}if(e.target.closest("#reviewForm")&&e.target.name)updateReconciliation();});
 document.addEventListener("submit",e=>{
  if(e.target.id!=="reviewForm")return;e.preventDefault();
  try{const d=formDraft();const r=evidenceSave(d,ledger(),{confirmed:$("#reviewConfirm").checked,reason:$("#reviewReason").value});ledger().push(r);state.translation="";$("#receiptDialog").close();render();toast("Reviewed receipt saved. Spending updated.");}
  catch(err){$("#reviewError").textContent=err.message;}
 });
-$("#receiptDialog").addEventListener("close",()=>{operation++;state.draft=null;state.openDetail=null;state.pendingBackup=null;});
+$("#receiptDialog").addEventListener("close",()=>{operation++;stopVoice(true);voiceEpoch++;voiceFile=null;state.draft=null;state.openDetail=null;state.pendingBackup=null;});
 $("#settingsDialog").addEventListener("close",()=>{$("#apiKey").value="";});
 render();

@@ -8,20 +8,22 @@ RupeeLens turns Indian purchase receipts into an editable, reconciled spending l
 
 Open the app and select **Add receipt → Load fictional example**, inspect the mixed English/Hindi receipt, then check the verification box and save. The five seeded fictional receipts start at ₹1,670 with a ₹4,000 session budget. After the sixth fictional receipt is reviewed and saved, total spending is ₹1,950. Select **Try an existing receipt** to see the duplicate guard. Click **What changed? → See receipt evidence & calculation** to inspect both receipts and the arithmetic. Switch to **Personal workspace** for a separate empty local session. The demo is authored fictional data, not a cached or fabricated API response. The **Personal workspace → Local backup** control lets you export a private JSON backup, then restore it next time without browser or cloud storage; imports are structurally validated, reconciled, checked for duplicate records, previewed, and explicitly confirmed before replacing the session.
 
-The three optional live integrations require your own Sarvam API key (BYOK). A dedicated settings dialog holds your key in memory only; a consent checkbox and explicit button trigger each request.
+The four optional live integrations require your own Sarvam API key (BYOK). A dedicated settings dialog holds your key in memory only; a consent checkbox and explicit button trigger each request.
 
 - **Sarvam Vision / Document AI** — read one photo of a non-sensitive printed receipt (JPEG/PNG, ≤1 MiB), review extracted text. A bounded asynchronous job polls the original job without resubmission. The normalized OCR transcript is shown alongside the raw extracted text, never executed as HTML.
+- **Sarvam Saaras v4** — read a printed receipt aloud in English or any of the ten configured Indian languages, or let Sarvam detect the language. Record up to 25 seconds or select an existing clip of at most 30 seconds. Audio is normalized on-device to mono 16 kHz PCM WAV; the backend independently verifies the format and duration before making one REST request. Review the machine transcript against the actual receipt; the original audio is not stored in the ledger or backup.
 - **Sarvam Token Factory / Sarvam 105B Conversations** — read receipt text and propose structured JSON fields, line items, and exact source quotes. Every resulting field remains editable. Responses use JSON mode with a hard completion-token cap and are checked independently.
 - **Sarvam Translate / Mayura v1** — optionally explain deterministic historical price comparisons in Hindi, Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam or Odia. The translated prose is not the source of any amounts; original evidence stays visible.
 
 ### Live integration evidence (25 December 2026)
 
-Each product was initially exercised on a separate **fictional** input with a private participant-owned key. Mayura was then checked once per remaining supported language. These are small smoke tests, not independent quality benchmarks or guarantees.
+Each product was exercised on a separate **fictional** input with a private participant-owned key. Mayura was then checked once per remaining supported language. These are small smoke tests, not independent quality benchmarks or guarantees.
 
 | Product | Live outcome |
 |---|---|
 | Token Factory | 3 receipt line items; expected merchant, expected ₹280 total, expected item count; all validation checks passed; total math difference 0 paise; zero evidence warnings; 449 prompt + 282 completion = 731 total tokens. |
 | Vision Document AI | One synthetic receipt page completed, 1/1 succeeded and 0 failures; expected merchant, ₹280 total, and printed milk ₹68/rice ₹145/peas ₹70/discount ₹3 matched. |
+| Saaras v4 | One live 14.484-second fictional English receipt recording; expected item (milk), 68 rupees and 280 rupees total returned in spoken words. A human verifies the transcription and converts number words to digits before extraction or manual entry. |
 | Mayura v1 | Hindi, 180 characters: numbers 70, 56, 14 preserved. Nine further 57-character checks (Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Odia) each returned target script and both expected numbers 56 and 70. These are translation checks, not full UI localization. |
 
 The interactive no-key demo remains a separate authored fixture so evaluators can try the same end-to-end receipt review without spending credits or revealing a key. See [live evidence](docs/live-evidence.md) and [test plan](docs/test-plan.md).
@@ -45,11 +47,13 @@ Optional live smoke tests, deliberately separate from offline test execution:
 node scripts/smoke-live.mjs
 node scripts/smoke-translate.mjs
 node scripts/smoke-ocr.mjs
+# Optional: one fictional voice sample in normalized mono PCM16 WAV.
+node scripts/smoke-voice.mjs /path/to/fictional-receipt.wav
 # Optional: nine additional short translation calls; each uses credits.
 node scripts/smoke-languages.mjs
 ```
 
-Run each only if you intend to use credits. The initial scripts make one provider request, or one document job plus necessary bounded status checks. The language script makes nine short calls, stopping on authentication, quota or rate errors. The scripts do not print a key or private financial data. OCR uses `public/receipt-fixture.png`, visibly labeled fictional, generated by `scripts/create-fixture.py`. No key is needed for offline tests or public fixture mode.
+Run each only if you intend to use credits. The single-operation scripts make one provider request, or one document job plus necessary bounded status checks. The language script makes nine short calls, stopping on authentication, quota or rate errors. The scripts do not print a key or private financial data. OCR uses `public/receipt-fixture.png`, visibly labeled fictional, generated by `scripts/create-fixture.py`. No key is needed for offline tests or public fixture mode.
 
 ### Deployment
 
@@ -60,6 +64,7 @@ A standard Vercel deployment uses `vercel.json`, static assets in `public/`, and
 ```
 JPEG/PNG  ── explicit consent ──> Sarvam Vision ──> reviewed OCR transcript
                                                             │
+Spoken reading ── explicit consent ──> Saaras transcript ───┤
 Pasted non-sensitive receipt text ──────────────────────────┤
                                                             ▼
                                     Sarvam 105B Conversations JSON draft
@@ -98,6 +103,7 @@ See the [security notes](docs/security.md), [Sarvam privacy policy](https://www.
 - [Sarvam 105B models](https://docs.sarvam.ai/api/token-factory/models/sarvam-105b)
 - [Sarvam Document AI Parse](https://docs.sarvam.ai/api-reference/doc-ai/job/parse)
 - [Parse response format](https://docs.sarvam.ai/doc-ai/parse/response-format)
+- [Sarvam Saaras REST speech-to-text](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe)
 - [Sarvam Translate API](https://docs.sarvam.ai/api-reference/text/translate-text)
 
 ## Known limitations

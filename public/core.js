@@ -133,7 +133,7 @@ const MAX_BACKUP_BYTES=2*1024*1024;
 const MAX_BACKUP_RECORDS=100;
 const shape=(obj,required,optional=[])=>obj&&typeof obj==="object"&&!Array.isArray(obj)&&required.every(k=>Object.hasOwn(obj,k))&&Object.keys(obj).every(k=>required.includes(k)||optional.includes(k));
 const RECEIPT_KEYS=["merchant","date","reference","items","total","tax","discount","fees","source","sourceMode","totalEvidence","taxEvidence","discountEvidence","feesEvidence","reviewNote"];
-const RECEIPT_OPT=["ocrRaw","provider","model"];
+const RECEIPT_OPT=["ocrRaw","voiceRaw","provider","model"];
 const ITEM_KEYS=["label","identity","category","quantity","unit","amount","evidence"];
 const safeString=(v,len)=>typeof v==="string"&&v.length<=len;
 const subset=(obj,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(obj,k)&&obj[k]!==undefined).map(k=>[k,obj[k]]));
@@ -161,7 +161,7 @@ export function decodeBackup(raw){
   if(!shape(r,RECEIPT_KEYS,RECEIPT_OPT)||!Array.isArray(r.items)||r.items.length<1||r.items.length>40||
     !safeString(r.merchant,100)||!safeString(r.date,10)||!safeString(r.reference,100)||!safeString(r.source,10000)||!safeString(r.sourceMode,100)||!safeString(r.reviewNote,500)||
     ["totalEvidence","taxEvidence","discountEvidence","feesEvidence"].some(k=>!safeString(r[k],500))||
-    (Object.hasOwn(r,"ocrRaw")&&!safeString(r.ocrRaw,10000))||["provider","model"].some(k=>Object.hasOwn(r,k)&&!safeString(r[k],120))||
+    (Object.hasOwn(r,"ocrRaw")&&!safeString(r.ocrRaw,10000))||(Object.hasOwn(r,"voiceRaw")&&!safeString(r.voiceRaw,10000))||["provider","model"].some(k=>Object.hasOwn(r,k)&&!safeString(r[k],120))||
     r.items.some(it=>!shape(it,ITEM_KEYS)||!safeString(it.label,120)||!safeString(it.identity,120)||!safeString(it.evidence,500)||!integer(it.amount)||typeof it.quantity!=="number"))throw Error(`Backup receipt ${i+1} has invalid fields.`);
   const c=validate(r);
   if(!c.valid)throw Error(`Backup receipt ${i+1} fails reconciliation: ${c.errors.join(" ")}`);

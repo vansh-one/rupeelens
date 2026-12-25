@@ -1,7 +1,7 @@
 # Test and evaluator walkthrough
 
 ## Automated (actual)
-`npm test` (Node built-in test runner): 43 passing tests, no live paid calls.
+`npm test` (Node built-in test runner): 48 passing tests, no live paid calls.
 - Money parsing, malformed punctuation, calendar validity, integer paise reconciliation.
 - Known sample ledger totals, session budget, item-level categories, exact historical opportunity amounts.
 - Review requirement, adjustment and evidence checks, malformed item handling, duplicate blocking, unreviewed records excluded, zero-price exclusion, product and unit matching, Indic combining marks, fractional quantity rational math, formula-safe CSV; strict backup shape, bounded size, valid round-trip, duplicate/mismatch rejection, explicit restore, no secret fields.
@@ -19,7 +19,13 @@ Local HTTP check: loopback dev server served the actual HTML at HTTP 200; keyles
 6. Use a personal workspace (empty); no fictional data mixed. Confirm manual entry and budget update. Return to fictional workspace; original session data preserved. Refresh: ledger resets to demo.
 7. Export CSV; confirm readable columns, no secret/reference source text. View detail and remove a receipt from session; metrics recalculate. Use keyboard tab, Escape, mobile-sized viewport, no surprising horizontal page overflow (table may scroll inside card).
 8. Personal mode: create a non-sensitive fictional test receipt manually, download a local JSON backup, inspect its private content, restore only after preview and confirmation. Test that malformed backup and duplicate rows are rejected, and existing ledger requires replacement confirmation.
-9. Guide shows three real live smoke outcomes as distinct from fictional demo. With no key (and no explicit consent), live action does not call Sarvam. Settings allows forgetting key; never enter developer key in public screenshots. Live provider results have been independently tested using private optional scripts; there is no need to expend more credits on repeated paid calls.
+9. Guide shows four real live smoke outcomes as distinct from fictional demo. With no key (and no explicit consent), live action does not call Sarvam. Settings allows forgetting key; never enter developer key in public screenshots. Live provider results have been independently tested using private optional scripts; there is no need to expend more credits on repeated paid calls.
 
 ## Scope
 The actual live smoke results are in [live-evidence.md](live-evidence.md). No claim of model accuracy, real-market saving, user trial, independent financial validation or production certification.
+
+
+### Spoken receipt path
+
+- Offline unit tests validate exact canonical PCM header, duration samples, fixed multipart payload, key and consent guard, language allowlist and fail-closed response normalization.
+- Chromium desktop 1440×850 and mobile-size 390×844 ran through the actual local UI and mock API transport: select fictional WAV, refuse without consent, set a fake session key, normalize PCM locally, assert the outbound route/clip, reset consent, open manual review with correct provenance, and return to speech source. This does not represent a live browser call; the live adapter smoke was performed separately.

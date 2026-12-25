@@ -41,3 +41,12 @@ Because the competition added a point category for working Indian languages, we 
 | Odia (od-IN) | pass | 415e3b30 |
 
 All ten configured translation languages now have a successful live smoke, including Hindi above. This is not validation of translation quality, every phrase, end-to-end browser live mode for each language, or full UI localization. Currency names can be translated ambiguously in Bengali/Odia; the original INR numbers and receipt evidence remain authoritative. The nine further requests total 513 characters (~₹1.026 excluding tax at ₹2/1,000), making total estimated usage ~₹1.90 excluding tax. Not an account billing receipt. No further live calls needed for the demo. Reproduce only if you intend to spend credits: `node scripts/smoke-languages.mjs`.
+
+
+## 5. Saaras v4 — one live receipt-reading smoke (25 Dec afternoon IST)
+
+A local synthesized, clearly fictional English grocery receipt reading (14.484 seconds, 463,538-byte canonical mono 16kHz PCM WAV) was sent through the fixed adapter to `POST /speech-to-text`, model `saaras:v4`, mode `transcribe`, language `en-IN`. The returned transcript was:
+
+> Fictional test receipt. Demo grocery store. Milk, sixty eight rupees. Rice, one hundred forty five rupees. Peas, seventy rupees. Discount, three rupees. Total, two hundred eighty rupees.
+
+The smoke expected milk, 68 rupees and 280 rupees total; all three matched, including numbers in word form. This verifies one fictional English clip, not recognition quality across all accents/languages. Number words are not accepted as numeric evidence automatically; users verify against the printed receipt and can correct the editable text to digits or manually review evidence warnings. Source transcription is retained separately from edited text. Estimated incremental cost ₹0.118 at ₹0.49/min, excluding tax; total project smoke usage approximately ₹2.016 excluding tax. Actual billing/credit balance unverified. No additional paid requests are needed. Script: `scripts/smoke-voice.mjs`.
