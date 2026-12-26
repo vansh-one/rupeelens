@@ -18,3 +18,11 @@ This is a session-only prototype, not an audited security product.
 | Duplicate spending | Prevent exact normalized receipt transcript or same merchant/reference/date/amount duplicate; false positives possible, no fraud/identity determination. |
 
 Fraud, accounting, lending, medical or legal workflows are explicitly out of scope. Users should review provider terms/privacy and their own account retention preferences before using even redacted inputs.
+
+
+### Day-two evidence and planner boundaries
+
+The no-key tour renders only documented public smoke evidence: actual captured transcript, exact fictional test inputs, observed summary checks and a link to the already published video excerpt. Missing raw provider outputs are not reconstructed. Next Shop is local and session-only, separate from receipt backup; a plan is exported only explicitly. Shelf quotes are manual, are not verified market prices and never become reviewed receipts or alter spending. Comparison excludes ambiguous newest-day observations and preserves variant punctuation. Tightened quote validation may flag a valid earlier v1 backup with newly ambiguous or reused evidence. Only genuinely new warnings are eligible for migration: earlier-policy unaddressed evidence, invalid totals/shape and duplicate receipts still fail closed. Preview shows the original text, recovered fields, raw transcript when present and all new warnings. Each flagged receipt requires a separate explicit human confirmation and meaningful note; all requirements pass before any replacement. Prior notes are preserved verbatim in v2 backups, and the original file is unchanged. If any receipt cannot be verified, cancel and keep the original backup rather than waive the warning.
+
+
+Translation preview exposes the exact selected language and bounded complete-sentence text. Consent is one-use and bound to immutable input, target and workspace. Language changes, key changes, rerender, receipt/ledger mutations or workspace switching invalidate outstanding responses; no new request starts automatically. An already dispatched request may still use credits, but its stale result is not displayed.
